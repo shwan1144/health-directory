@@ -7,7 +7,6 @@ import {
   Building2,
   Check,
   Copy,
-  Database,
   Download,
   FileText,
   FlaskConical,
@@ -58,7 +57,6 @@ interface Props {
   currentUser: UserDto;
   settings: Record<string, string>;
   customFonts: CustomFontDto[];
-  dbDialect: string;
   s: AppStrings;
   onEnterDepartment: (dept: DepartmentDto) => void;
   onDepartmentsChanged: (depts: DepartmentDto[]) => void;
@@ -80,7 +78,6 @@ export function SuperAdminPortal({
   currentUser,
   settings,
   customFonts,
-  dbDialect,
   s,
   onEnterDepartment,
   onDepartmentsChanged,
@@ -1294,11 +1291,6 @@ export function SuperAdminPortal({
                 />
                 {s.blankUnmatched}
               </label>
-            </div>
-
-            <div className="border-t border-slate-100 pt-3 text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400 flex items-center gap-2">
-              <Database className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-              Active Database Engine: <strong className="uppercase">{dbDialect}</strong>
             </div>
           </div>
 

@@ -76,7 +76,6 @@ export function App() {
   });
   const [settings, setSettings] = useState<Record<string, string>>({});
   const [customFonts, setCustomFonts] = useState<CustomFontDto[]>([]);
-  const [dbDialect, setDbDialect] = useState('sqlite');
 
   const [departments, setDepartments] = useState<DepartmentDto[]>([]);
   const [permissions, setPermissions] = useState<PermissionDefDto[]>([]);
@@ -226,7 +225,6 @@ export function App() {
       ]);
       setSettings(setRes.settings);
       setCustomFonts(setRes.customFonts);
-      setDbDialect(setRes.dbDialect);
       setLang(setRes.settings.language === 'en' ? 'en' : 'ckb');
       setDepartments(deptRes.departments);
       setPermissions(permRes.permissions);
@@ -776,7 +774,6 @@ export function App() {
                   currentUser={user}
                   settings={settings}
                   customFonts={customFonts}
-                  dbDialect={dbDialect}
                   s={s}
                   onEnterDepartment={enterDepartmentWorkspace}
                   onDepartmentsChanged={async (depts) => {
@@ -941,7 +938,6 @@ export function App() {
                   <SettingsPage
                     settings={settings}
                     customFonts={customFonts}
-                    dbDialect={dbDialect}
                     departments={departments}
                     activeDepartment={activeDepartment}
                     variables={variables}
