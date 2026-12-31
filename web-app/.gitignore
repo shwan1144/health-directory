@@ -2,6 +2,8 @@
 backend/.env
 backend/data/*.log
 backend/data/*.log.old
+*.db-shm
+*.db-wal
 lan-installer/stage/
 lan-installer/payload.zip
 
