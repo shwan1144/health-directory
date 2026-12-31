@@ -6,7 +6,6 @@ import {
   Building2,
   Check,
   Copy,
-  Database,
   Download,
   Eye,
   FileCode2,
@@ -44,7 +43,6 @@ import type {
 interface Props {
   settings: Record<string, string>;
   customFonts: CustomFontDto[];
-  dbDialect: string;
   departments: DepartmentDto[];
   activeDepartment: DepartmentDto | null;
   variables: VariableDefDto[];
@@ -78,7 +76,6 @@ type SettingsTabKey =
 export function SettingsPage({
   settings,
   customFonts,
-  dbDialect,
   departments,
   activeDepartment,
   variables,
@@ -1349,11 +1346,6 @@ export function SettingsPage({
                 />
                 {s.blankUnmatched}
               </label>
-            </div>
-
-            <div className="border-t border-slate-100 pt-3 text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400 flex items-center gap-2">
-              <Database className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-              Active Database Engine: <strong className="uppercase">{dbDialect}</strong>
             </div>
           </div>
 
