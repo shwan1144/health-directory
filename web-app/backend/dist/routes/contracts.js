@@ -261,7 +261,7 @@ export function createContractsRouter(repo, requireAuth, resolveDepartment) {
             }
             return repo.saveContractTx(tx, {
                 departmentId: deptId,
-                employeeId: entity ? (entity.employeeId ?? null) : employee.id,
+                employeeId: entity ? (entity.employeeId ?? null) : employee ? employee.id : null,
                 moduleKey: entity ? moduleKey : '',
                 entityId: entity ? entity.id : null,
                 targetName,
