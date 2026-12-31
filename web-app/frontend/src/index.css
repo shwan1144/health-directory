@@ -1,0 +1,195 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  html.dark {
+    color-scheme: dark;
+  }
+
+  body {
+    font-family: 'Calibri', 'Carlito', 'Noto Sans Arabic', system-ui, -apple-system, sans-serif;
+  }
+}
+
+/* A4 Contract Sheet Styling (Screen Preview + Exact Print) */
+.a4-preview-page {
+  width: 210mm;
+  min-height: 297mm;
+  display: flex;
+  flex-direction: column;
+  background: #ffffff;
+  color: #111827;
+  padding: 8mm 12mm;
+  box-sizing: border-box;
+  margin: 0 auto 24px auto;
+  box-shadow: 0 4px 24px rgba(15, 23, 42, 0.12);
+  border-radius: 4px;
+  font-family: 'Calibri', 'Carlito', 'Noto Sans Arabic', sans-serif;
+  font-size: 11.5pt;
+  line-height: 1.24;
+  direction: rtl;
+}
+
+.contract-sheet-wrapper {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+.contract-sheet p,
+.contract-footer-pinned p {
+  margin: 0 0 2px 0;
+}
+
+.contract-sheet img {
+  max-width: 100%;
+  height: auto;
+}
+
+.contract-sheet .contract-header {
+  padding-bottom: 6px;
+}
+
+.contract-header-spacer {
+  height: 0;
+  font-size: 1px;
+  line-height: 1px;
+}
+
+.batch-print-global-footer {
+  display: none;
+}
+
+.contract-footer-spacer {
+  height: 16mm;
+  font-size: 1px;
+  line-height: 1px;
+}
+
+.contract-footer-pinned {
+  margin-top: auto;
+  border-top: 1px solid #94a3b8;
+  padding-top: 4px;
+  font-size: 8pt;
+  line-height: 1.3;
+  color: #9f1239;
+  opacity: 0.82;
+}
+
+.contract-print-table thead {
+  display: table-header-group;
+}
+
+.contract-print-table tfoot {
+  display: table-footer-group;
+}
+
+/* Zero-server-load native A4 Printing & Batch Printing */
+@page {
+  size: A4 portrait;
+  margin: 0;
+}
+
+@media print {
+  html,
+  body,
+  #root {
+    background: #ffffff !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    height: auto !important;
+    overflow: visible !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-modal-shell {
+    position: static !important;
+    inset: auto !important;
+    display: block !important;
+    width: 100% !important;
+    height: auto !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+    backdrop-filter: none !important;
+  }
+
+  .print-only-root {
+    display: block !important;
+    position: static !important;
+    width: 100% !important;
+    height: auto !important;
+    overflow: visible !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+  }
+
+  .print-contract-item {
+    display: block !important;
+    width: 210mm !important;
+    min-height: auto !important;
+    margin: 0 auto !important;
+    padding: 0 12mm !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    overflow: visible !important;
+    break-after: page;
+    page-break-after: always;
+  }
+
+  .contract-sheet-wrapper {
+    display: block !important;
+  }
+
+  /* Repeats clean 9mm top margin on EVERY page (Page 1, Page 2, Page 3...) */
+  .contract-header-spacer {
+    height: 9mm !important;
+  }
+
+  /* Reserves 20mm bottom margin on EVERY page for the pinned footer */
+  .contract-footer-spacer {
+    height: 20mm !important;
+  }
+
+  /* Hide per-contract inline footer during print; top-level global footer handles every page */
+  .contract-footer-pinned {
+    display: none !important;
+  }
+
+  .batch-print-global-footer {
+    display: block !important;
+    position: fixed !important;
+    bottom: 6mm !important;
+    left: 12mm !important;
+    right: 12mm !important;
+    background: #ffffff !important;
+    border-top: 1px solid #94a3b8 !important;
+    padding-top: 4px !important;
+    font-size: 8pt !important;
+    line-height: 1.3 !important;
+    color: #9f1239 !important;
+    opacity: 0.85 !important;
+    z-index: 10;
+  }
+
+  .batch-print-global-footer p {
+    margin: 0 0 1px 0 !important;
+  }
+
+  .print-contract-container:last-child .print-contract-item {
+    break-after: auto;
+    page-break-after: auto;
+  }
+
+  .duplex-blank-page {
+    break-after: page;
+    page-break-after: always;
+    height: 1mm;
+  }
+}
