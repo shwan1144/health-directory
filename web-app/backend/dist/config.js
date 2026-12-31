@@ -46,6 +46,7 @@ export const config = {
     assetsDir: path.join(dataDir, 'assets'),
     archiveDir: path.join(dataDir, 'archive'),
     fontsDir: path.join(dataDir, 'fonts'),
+    correspondenceDir: path.join(dataDir, 'correspondence'),
     sqlitePath: path.join(dataDir, 'contracts_web.db'),
     databaseUrl: (process.env.DATABASE_URL || '').trim(),
     jwtSecret: process.env.JWT_SECRET ||
@@ -60,6 +61,7 @@ export function ensureDataDirs() {
         config.assetsDir,
         config.archiveDir,
         config.fontsDir,
+        config.correspondenceDir,
     ]) {
         if (!fs.existsSync(dir)) {
             fs.mkdirSync(dir, { recursive: true });

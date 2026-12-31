@@ -10,6 +10,7 @@ import {
   LayoutDashboard,
   LayoutGrid,
   LogOut,
+  Mail,
   Moon,
   Server,
   Settings,
@@ -20,8 +21,11 @@ import {
 } from 'lucide-react';
 import { api, setApiDepartmentId } from './api/client';
 import { BatchPrintModal, type PrintableItem } from './components/BatchPrintModal';
+import { SendContractModal } from './components/SendContractModal';
 import { getStrings } from './i18n/strings';
+import { getLetterStrings } from './i18n/letterStrings';
 import { AuthPage } from './pages/AuthPage';
+import { CorrespondencePage } from './pages/CorrespondencePage';
 import { DashboardPage } from './pages/DashboardPage';
 import { EmployeesPage } from './pages/EmployeesPage';
 import { HistoryPage } from './pages/HistoryPage';
@@ -34,6 +38,7 @@ import type {
   CustomFontDto,
   DepartmentDto,
   EmployeeDto,
+  LetterCounts,
   ModuleEntityDto,
   ModuleRenewalDto,
   PermissionDefDto,
@@ -44,6 +49,7 @@ import type {
 
 type DeptTabKey =
   | 'dashboard'
+  | 'correspondence'
   | 'employees'
   | 'new-contract'
   | 'history'
@@ -93,6 +99,12 @@ export function App() {
     Record<string, { entities: ModuleEntityDto[]; renewals: ModuleRenewalDto[] }>
   >({});
   const [users, setUsers] = useState<UserDto[]>([]);
+  const [letterCounts, setLetterCounts] = useState<LetterCounts>({
+    inbox: 0,
+    unread: 0,
+    sent: 0,
+    drafts: 0,
+  });
 
   const [deptTab, setDeptTab] = useState<DeptTabKey>('dashboard');
   const [preselectedEmpId, setPreselectedEmpId] = useState<number | null>(null);
@@ -102,6 +114,7 @@ export function App() {
     items: PrintableItem[];
     batchId?: string;
   } | null>(null);
+  const [sendContractTarget, setSendContractTarget] = useState<ContractDto | null>(null);
 
   const s = getStrings(lang);
 
@@ -170,6 +183,11 @@ export function App() {
       setCanManageEmployees(empRes.canManageEmployees);
       setTemplates(tplRes.templates);
       setContracts(conRes.contracts);
+
+      api
+        .getLetterCounts()
+        .then(setLetterCounts)
+        .catch(() => setLetterCounts({ inbox: 0, unread: 0, sent: 0, drafts: 0 }));
 
       const permList = allPerms ?? permissionsRef.current;
       const enabledRenewalMods = permList.filter(
@@ -356,6 +374,7 @@ export function App() {
     key: PortalTabKey | 'employees';
     label: string;
     icon: typeof LayoutGrid;
+    badge?: number;
   }> = [
     { key: 'overview', label: s.portalOverview, icon: LayoutGrid },
     { key: 'departments', label: s.tabDepartments, icon: Building2 },
@@ -367,8 +386,21 @@ export function App() {
     { key: 'system', label: s.portalSystem, icon: Server },
   ];
 
-  const deptNavItems: Array<{ key: DeptTabKey; label: string; icon: typeof LayoutDashboard }> = [
+  const ls = getLetterStrings(lang);
+
+  const deptNavItems: Array<{
+    key: DeptTabKey;
+    label: string;
+    icon: typeof LayoutDashboard;
+    badge?: number;
+  }> = [
     { key: 'dashboard', label: s.navDashboard, icon: LayoutDashboard },
+    {
+      key: 'correspondence',
+      label: ls.navLetters,
+      icon: Mail,
+      badge: letterCounts.inbox > 0 ? letterCounts.inbox : undefined,
+    },
     { key: 'employees', label: s.navEmployees, icon: Users },
     ...(canIssueOrders
       ? [{ key: 'new-contract' as DeptTabKey, label: s.navNewContract, icon: FilePlus2 }]
@@ -557,7 +589,18 @@ export function App() {
                       }`}
                     >
                       <Icon className="h-4 w-4 shrink-0" />
-                      <span>{item.label}</span>
+                      <span className="flex-1 text-start">{item.label}</span>
+                      {item.badge != null && (
+                        <span
+                          className={`rounded-full px-1.5 py-0.5 text-[11px] font-extrabold ${
+                            active
+                              ? 'bg-white/25 text-white'
+                              : 'bg-amber-500 text-white'
+                          }`}
+                        >
+                          {item.badge}
+                        </span>
+                      )}
                     </button>
                   );
                 })
@@ -582,7 +625,18 @@ export function App() {
                       }`}
                     >
                       <Icon className="h-4 w-4 shrink-0" />
-                      <span>{item.label}</span>
+                      <span className="flex-1 text-start">{item.label}</span>
+                      {item.badge != null && (
+                        <span
+                          className={`rounded-full px-1.5 py-0.5 text-[11px] font-extrabold ${
+                            active
+                              ? 'bg-white/25 text-white'
+                              : 'bg-amber-500 text-white'
+                          }`}
+                        >
+                          {item.badge}
+                        </span>
+                      )}
                     </button>
                   );
                 })}
@@ -780,6 +834,26 @@ export function App() {
                   />
                 )}
 
+                {deptTab === 'correspondence' && (
+                  <CorrespondencePage
+                    lang={lang}
+                    appTitle={s.appTitle}
+                    activeDepartmentId={activeDepartment?.id ?? null}
+                    isHead={isDeptAdmin}
+                    onCountsChanged={setLetterCounts}
+                    onOpenPrintModal={(title, items) => setPrintPayload({ title, items })}
+                    onOpenTemplateComposer={
+                      canIssueOrders
+                        ? () => {
+                            setPreselectedEmpId(null);
+                            setNewOrderResetToken((t) => t + 1);
+                            setDeptTab('new-contract');
+                          }
+                        : undefined
+                    }
+                  />
+                )}
+
                 {deptTab === 'employees' && (
                   <EmployeesPage
                     employees={employees}
@@ -819,12 +893,14 @@ export function App() {
                     onOpenPrintModal={(title, items, batchId) =>
                       setPrintPayload({ title, items, batchId })
                     }
+                    onSendToCorrespondence={(c) => setSendContractTarget(c)}
                   />
                 )}
 
                 {deptTab === 'history' && (
                   <HistoryPage
                     contracts={contracts}
+                    lang={lang}
                     s={s}
                     onRefresh={async () => {
                       const cRes = await api.getContracts();
@@ -833,6 +909,7 @@ export function App() {
                     onOpenPrintModal={(title, items, batchId) =>
                       setPrintPayload({ title, items, batchId })
                     }
+                    onSendToCorrespondence={(c) => setSendContractTarget(c)}
                   />
                 )}
 
@@ -904,6 +981,23 @@ export function App() {
           documentFont={documentFont}
           s={s}
           onClose={() => setPrintPayload(null)}
+        />
+      )}
+
+      {sendContractTarget && (
+        <SendContractModal
+          contract={sendContractTarget}
+          lang={lang}
+          activeDepartmentId={activeDepartment?.id ?? null}
+          onClose={() => setSendContractTarget(null)}
+          onSent={() => {
+            setSendContractTarget(null);
+            api
+              .getLetterCounts()
+              .then(setLetterCounts)
+              .catch(() => undefined);
+            setDeptTab('correspondence');
+          }}
         />
       )}
     </div>

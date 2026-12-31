@@ -19,6 +19,7 @@ import { createContractsRouter } from './routes/contracts.js';
 import { createUsersRouter } from './routes/users.js';
 import { createLicensesRouter } from './routes/licenses.js';
 import { createModulesRouter } from './routes/modules.js';
+import { createCorrespondenceRouter } from './routes/correspondence.js';
 
 function getLanIpv4Addresses(): string[] {
   const interfaces = os.networkInterfaces();
@@ -134,6 +135,10 @@ async function bootstrap() {
     createModulesRouter(repo, requireAuth, resolveDepartment, requireDeptAdmin)
   );
   app.use('/api/users', createUsersRouter(repo, requireAuth, requireSuperAdmin));
+  app.use(
+    '/api/correspondence',
+    createCorrespondenceRouter(repo, requireAuth, resolveDepartment)
+  );
 
   const frontendIndexPath = path.join(config.frontendDistDir, 'index.html');
   const serveBuiltFrontend = fs.existsSync(frontendIndexPath);

@@ -7,7 +7,7 @@
     "dev": "tsx watch src/index.ts",
     "build": "tsc",
     "start": "node dist/index.js",
-    "test": "tsx --test tests/docxEngine.test.ts tests/modulesRenewal.test.ts tests/globalVariablesPermissions.test.ts"
+    "test": "tsx --test tests/docxEngine.test.ts tests/modulesRenewal.test.ts tests/globalVariablesPermissions.test.ts tests/correspondence.test.ts"
   },
   "dependencies": {
     "@xmldom/xmldom": "^0.9.8",

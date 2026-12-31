@@ -128,11 +128,30 @@ export function renderHtmlTemplate(options: {
         return `\uE000${idx}\uE001`;
       };
 
+      const sigSlot = (key: string): string | null => {
+        if (key === 'واژۆ' || key.toLowerCase() === 'signature') {
+          return '<span class="sig-slot" data-sig="all"></span>';
+        }
+        if (key === 'واژۆی_نێرەر' || key.toLowerCase() === 'sender_signature') {
+          return '<span class="sig-slot" data-sig="send"></span>';
+        }
+        if (
+          key === 'واژۆی_بەڕێوەبەر' ||
+          key === 'واژۆی_پەسەند' ||
+          key.toLowerCase() === 'director_signature'
+        ) {
+          return '<span class="sig-slot" data-sig="approve"></span>';
+        }
+        return null;
+      };
+
       let txt = part.replace(GUILLEMET_RE, (full, rawKey: string) => {
         const key = rawKey.trim();
         if (Object.prototype.hasOwnProperty.call(normalized, key)) {
           return stash(escapeHtml(normalized[key]));
         }
+        const slot = sigSlot(key);
+        if (slot) return stash(slot);
         return blankUnmatchedTags ? '' : full;
       });
 
@@ -141,6 +160,8 @@ export function renderHtmlTemplate(options: {
         if (Object.prototype.hasOwnProperty.call(normalized, key)) {
           return stash(escapeHtml(normalized[key]));
         }
+        const slot = sigSlot(key);
+        if (slot) return stash(slot);
         return blankUnmatchedTags ? '' : full;
       });
 

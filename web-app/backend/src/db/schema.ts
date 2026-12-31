@@ -133,6 +133,52 @@ export async function initSchema(db: DbAdapter): Promise<void> {
       dept_role TEXT NOT NULL CHECK(dept_role IN ('dept_admin', 'staff')) DEFAULT 'staff',
       PRIMARY KEY (user_id, department_id)
     )`,
+    `CREATE TABLE IF NOT EXISTS module_entities (
+      id ${idCol},
+      department_id INTEGER NOT NULL REFERENCES departments(id) ON DELETE CASCADE,
+      module_key TEXT NOT NULL,
+      license_number TEXT NOT NULL DEFAULT '',
+      name TEXT NOT NULL,
+      owner_name TEXT NOT NULL DEFAULT '',
+      director_name TEXT NOT NULL DEFAULT '',
+      employee_id INTEGER REFERENCES employees(id) ON DELETE SET NULL,
+      specialty TEXT NOT NULL DEFAULT '',
+      address TEXT NOT NULL DEFAULT '',
+      phone TEXT NOT NULL DEFAULT '',
+      issue_date TEXT NOT NULL DEFAULT '',
+      expiry_date TEXT NOT NULL DEFAULT '',
+      status TEXT NOT NULL DEFAULT 'active' CHECK(status IN ('active', 'expired', 'suspended', 'closed')),
+      notes TEXT NOT NULL DEFAULT '',
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    )`,
+    `CREATE TABLE IF NOT EXISTS module_entity_values (
+      entity_id INTEGER NOT NULL REFERENCES module_entities(id) ON DELETE CASCADE,
+      var_id INTEGER NOT NULL REFERENCES variable_definitions(id) ON DELETE CASCADE,
+      value TEXT NOT NULL DEFAULT '',
+      PRIMARY KEY (entity_id, var_id)
+    )`,
+    `CREATE TABLE IF NOT EXISTS module_renewals (
+      id ${idCol},
+      department_id INTEGER NOT NULL REFERENCES departments(id) ON DELETE CASCADE,
+      module_key TEXT NOT NULL,
+      target_type TEXT NOT NULL CHECK(target_type IN ('entity', 'employee')),
+      target_id INTEGER NOT NULL,
+      template_id INTEGER REFERENCES templates(id) ON DELETE SET NULL,
+      created_by_user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      renewal_year INTEGER NOT NULL,
+      renewal_number TEXT NOT NULL DEFAULT '',
+      renewal_date TEXT NOT NULL DEFAULT '',
+      valid_from TEXT NOT NULL DEFAULT '',
+      valid_until TEXT NOT NULL DEFAULT '',
+      fee_amount TEXT NOT NULL DEFAULT '',
+      notes TEXT NOT NULL DEFAULT '',
+      docx_path TEXT NOT NULL DEFAULT '',
+      rendered_html_snapshot TEXT NOT NULL DEFAULT '',
+      resolved_values_json TEXT NOT NULL DEFAULT '{}',
+      enforce_unique_year INTEGER NOT NULL DEFAULT 1,
+      created_at TEXT NOT NULL
+    )`,
     `CREATE TABLE IF NOT EXISTS contracts (
       id ${idCol},
       department_id INTEGER REFERENCES departments(id) ON DELETE CASCADE,
@@ -209,52 +255,6 @@ export async function initSchema(db: DbAdapter): Promise<void> {
       resolved_values_json TEXT NOT NULL DEFAULT '{}',
       created_at TEXT NOT NULL
     )`,
-    `CREATE TABLE IF NOT EXISTS module_entities (
-      id ${idCol},
-      department_id INTEGER NOT NULL REFERENCES departments(id) ON DELETE CASCADE,
-      module_key TEXT NOT NULL,
-      license_number TEXT NOT NULL DEFAULT '',
-      name TEXT NOT NULL,
-      owner_name TEXT NOT NULL DEFAULT '',
-      director_name TEXT NOT NULL DEFAULT '',
-      employee_id INTEGER REFERENCES employees(id) ON DELETE SET NULL,
-      specialty TEXT NOT NULL DEFAULT '',
-      address TEXT NOT NULL DEFAULT '',
-      phone TEXT NOT NULL DEFAULT '',
-      issue_date TEXT NOT NULL DEFAULT '',
-      expiry_date TEXT NOT NULL DEFAULT '',
-      status TEXT NOT NULL DEFAULT 'active' CHECK(status IN ('active', 'expired', 'suspended', 'closed')),
-      notes TEXT NOT NULL DEFAULT '',
-      created_at TEXT NOT NULL,
-      updated_at TEXT NOT NULL
-    )`,
-    `CREATE TABLE IF NOT EXISTS module_entity_values (
-      entity_id INTEGER NOT NULL REFERENCES module_entities(id) ON DELETE CASCADE,
-      var_id INTEGER NOT NULL REFERENCES variable_definitions(id) ON DELETE CASCADE,
-      value TEXT NOT NULL DEFAULT '',
-      PRIMARY KEY (entity_id, var_id)
-    )`,
-    `CREATE TABLE IF NOT EXISTS module_renewals (
-      id ${idCol},
-      department_id INTEGER NOT NULL REFERENCES departments(id) ON DELETE CASCADE,
-      module_key TEXT NOT NULL,
-      target_type TEXT NOT NULL CHECK(target_type IN ('entity', 'employee')),
-      target_id INTEGER NOT NULL,
-      template_id INTEGER REFERENCES templates(id) ON DELETE SET NULL,
-      created_by_user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
-      renewal_year INTEGER NOT NULL,
-      renewal_number TEXT NOT NULL DEFAULT '',
-      renewal_date TEXT NOT NULL DEFAULT '',
-      valid_from TEXT NOT NULL DEFAULT '',
-      valid_until TEXT NOT NULL DEFAULT '',
-      fee_amount TEXT NOT NULL DEFAULT '',
-      notes TEXT NOT NULL DEFAULT '',
-      docx_path TEXT NOT NULL DEFAULT '',
-      rendered_html_snapshot TEXT NOT NULL DEFAULT '',
-      resolved_values_json TEXT NOT NULL DEFAULT '{}',
-      enforce_unique_year INTEGER NOT NULL DEFAULT 1,
-      created_at TEXT NOT NULL
-    )`,
     `CREATE INDEX IF NOT EXISTS idx_module_entities_dept_mod ON module_entities(department_id, module_key)`,
     `CREATE INDEX IF NOT EXISTS idx_module_renewals_dept_mod_year ON module_renewals(department_id, module_key, renewal_year)`,
     `CREATE INDEX IF NOT EXISTS idx_module_renewals_target ON module_renewals(target_type, target_id)`,
@@ -265,6 +265,76 @@ export async function initSchema(db: DbAdapter): Promise<void> {
     `CREATE INDEX IF NOT EXISTS idx_contracts_employee ON contracts(employee_id)`,
     `CREATE INDEX IF NOT EXISTS idx_contracts_batch ON contracts(batch_id)`,
     `CREATE INDEX IF NOT EXISTS idx_audit_created ON audit_logs(created_at)`,
+    // ---------------- Electronic Correspondence (هاتوچۆی نووسراو) ----------------
+    `CREATE TABLE IF NOT EXISTS correspondences (
+      id ${idCol},
+      ref_no TEXT NOT NULL DEFAULT '',
+      ref_year INTEGER NOT NULL DEFAULT 0,
+      ref_seq INTEGER NOT NULL DEFAULT 0,
+      subject TEXT NOT NULL,
+      body TEXT NOT NULL DEFAULT '',
+      priority TEXT NOT NULL DEFAULT 'normal',
+      contract_id INTEGER REFERENCES contracts(id) ON DELETE SET NULL,
+      rendered_html TEXT NOT NULL DEFAULT '',
+      from_department_id INTEGER REFERENCES departments(id) ON DELETE SET NULL,
+      created_by_user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      created_by_name TEXT NOT NULL DEFAULT '',
+      status TEXT NOT NULL DEFAULT 'draft',
+      sent_at TEXT NOT NULL DEFAULT '',
+      closed_at TEXT NOT NULL DEFAULT '',
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    )`,
+    `CREATE TABLE IF NOT EXISTS correspondence_routes (
+      id ${idCol},
+      correspondence_id INTEGER NOT NULL REFERENCES correspondences(id) ON DELETE CASCADE,
+      department_id INTEGER NOT NULL REFERENCES departments(id) ON DELETE CASCADE,
+      from_department_id INTEGER REFERENCES departments(id) ON DELETE SET NULL,
+      kind TEXT NOT NULL DEFAULT 'action',
+      status TEXT NOT NULL DEFAULT 'pending',
+      note TEXT NOT NULL DEFAULT '',
+      is_read INTEGER NOT NULL DEFAULT 0,
+      received_at TEXT NOT NULL,
+      acted_at TEXT NOT NULL DEFAULT '',
+      acted_by_user_id INTEGER REFERENCES users(id) ON DELETE SET NULL
+    )`,
+    `CREATE TABLE IF NOT EXISTS correspondence_actions (
+      id ${idCol},
+      correspondence_id INTEGER NOT NULL REFERENCES correspondences(id) ON DELETE CASCADE,
+      action TEXT NOT NULL,
+      department_id INTEGER REFERENCES departments(id) ON DELETE SET NULL,
+      department_name TEXT NOT NULL DEFAULT '',
+      user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      user_name TEXT NOT NULL DEFAULT '',
+      target_department_ids_json TEXT NOT NULL DEFAULT '[]',
+      target_department_names TEXT NOT NULL DEFAULT '',
+      note TEXT NOT NULL DEFAULT '',
+      signature_data TEXT NOT NULL DEFAULT '',
+      created_at TEXT NOT NULL
+    )`,
+    `CREATE TABLE IF NOT EXISTS correspondence_attachments (
+      id ${idCol},
+      correspondence_id INTEGER NOT NULL REFERENCES correspondences(id) ON DELETE CASCADE,
+      department_id INTEGER REFERENCES departments(id) ON DELETE SET NULL,
+      file_name TEXT NOT NULL,
+      stored_name TEXT NOT NULL,
+      mime_type TEXT NOT NULL DEFAULT 'application/octet-stream',
+      size_bytes INTEGER NOT NULL DEFAULT 0,
+      uploaded_by_user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      uploaded_by_name TEXT NOT NULL DEFAULT '',
+      created_at TEXT NOT NULL
+    )`,
+    `CREATE TABLE IF NOT EXISTS user_signatures (
+      user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+      signature_data TEXT NOT NULL DEFAULT '',
+      updated_at TEXT NOT NULL
+    )`,
+    `CREATE INDEX IF NOT EXISTS idx_corr_from_status ON correspondences(from_department_id, status)`,
+    `CREATE INDEX IF NOT EXISTS idx_corr_routes_dept_status ON correspondence_routes(department_id, status)`,
+    `CREATE INDEX IF NOT EXISTS idx_corr_routes_corr ON correspondence_routes(correspondence_id)`,
+    `CREATE INDEX IF NOT EXISTS idx_corr_actions_corr ON correspondence_actions(correspondence_id)`,
+    `CREATE INDEX IF NOT EXISTS idx_corr_actions_dept ON correspondence_actions(department_id)`,
+    `CREATE INDEX IF NOT EXISTS idx_corr_attach_corr ON correspondence_attachments(correspondence_id)`,
   ];
 
   for (const stmt of statements) {
@@ -582,6 +652,15 @@ async function runAdditiveUpgrades(db: DbAdapter): Promise<void> {
         ]
       );
     }
+  }
+
+  if (!(await columnExists(db, 'correspondences', 'contract_id'))) {
+    await db.exec(
+      'ALTER TABLE correspondences ADD COLUMN contract_id INTEGER REFERENCES contracts(id) ON DELETE SET NULL'
+    );
+  }
+  if (!(await columnExists(db, 'correspondences', 'rendered_html'))) {
+    await db.exec("ALTER TABLE correspondences ADD COLUMN rendered_html TEXT NOT NULL DEFAULT ''");
   }
 }
 
@@ -1076,11 +1155,12 @@ async function seedDefaultsIfEmpty(db: DbAdapter): Promise<void> {
     }
   }
 
-  // 3. Seed starter variables only on brand-new empty DB
-  const varCount = await db.get<{ cnt: number | string }>(
-    'SELECT COUNT(*) AS cnt FROM variable_definitions'
+  // 3. Seed starter shared Employee / Global / Contracts variables if missing
+  //    (Check scope = 'employee' instead of total count, because Lab Dept starter vars were inserted above!)
+  const empVarCount = await db.get<{ cnt: number | string }>(
+    "SELECT COUNT(*) AS cnt FROM variable_definitions WHERE scope = 'employee'"
   );
-  if (Number(varCount?.cnt ?? 0) > 0) return;
+  if (Number(empVarCount?.cnt ?? 0) > 0) return;
 
   const seedVars = [
     // Shared Employee variables (department_id = null)
@@ -1110,6 +1190,11 @@ async function seedDefaultsIfEmpty(db: DbAdapter): Promise<void> {
   ];
 
   for (const v of seedVars) {
+    const existingVar = await db.get(
+      'SELECT id FROM variable_definitions WHERE COALESCE(department_id, 0) = COALESCE(?, 0) AND var_key = ?',
+      [v.deptId, v.var_key]
+    );
+    if (existingVar) continue;
     await db.run(
       `INSERT INTO variable_definitions
         (department_id, var_key, label, scope, field_type, options_json, default_value, is_required, sort_order, is_active, created_at)

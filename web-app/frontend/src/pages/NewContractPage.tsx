@@ -12,6 +12,7 @@ import {
   Save,
   ScrollText,
   Search,
+  Send,
   Square,
   Star,
   User,
@@ -20,6 +21,7 @@ import {
 import { api } from '../api/client';
 import { DynamicFieldInput } from '../components/DynamicFieldInput';
 import type { PrintableItem } from '../components/BatchPrintModal';
+import { getLetterStrings } from '../i18n/letterStrings';
 import type { AppStrings } from '../i18n/strings';
 import type {
   ContractDto,
@@ -79,6 +81,7 @@ interface Props {
   onClearPreselectedEmployee?: () => void;
   onContractCreated: () => Promise<void>;
   onOpenPrintModal: (title: string, items: PrintableItem[], batchId?: string) => void;
+  onSendToCorrespondence?: (contract: ContractDto) => void;
 }
 
 function normalizeText(raw: string): string {
@@ -116,7 +119,9 @@ export function NewContractPage({
   onClearPreselectedEmployee,
   onContractCreated,
   onOpenPrintModal,
+  onSendToCorrespondence,
 }: Props) {
+  const ls = getLetterStrings(lang);
   const [batchMode, setBatchMode] = useState(false);
   const [year, setYear] = useState(defaultYear);
   const [selectedEmployeeId, setSelectedEmployeeId] = useState<number | ''>(
@@ -581,7 +586,8 @@ export function NewContractPage({
     return activeEntities.filter((e) => matchesEntitySearch(e, q));
   }, [activeEntities, empSearch]);
 
-  const handleGenerateSingle = async (openPrint: boolean) => {
+  const handleGenerateSingle = async (mode: 'save' | 'print' | 'send') => {
+    const openPrint = mode === 'print';
     const isEntity = Boolean(activeEntityModule);
     if (
       !selectedTemplateId ||
@@ -620,7 +626,9 @@ export function NewContractPage({
       onClearPreselectedEmployee?.();
       setSelectedTemplateId('');
       setNotice(`${s.savedOk} — ${res.contract.employeeName}`);
-      if (openPrint && res.contract.renderedHtmlSnapshot) {
+      if (mode === 'send' && onSendToCorrespondence) {
+        onSendToCorrespondence(res.contract);
+      } else if (openPrint && res.contract.renderedHtmlSnapshot) {
         onOpenPrintModal(res.contract.employeeName, [
           {
             id: res.contract.id,
@@ -1681,16 +1689,27 @@ export function NewContractPage({
                     <button
                       type="button"
                       disabled={busy}
-                      onClick={() => handleGenerateSingle(false)}
+                      onClick={() => handleGenerateSingle('save')}
                       className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 cursor-pointer"
                     >
                       <Save className="h-4 w-4" />
                       {s.generateOnly}
                     </button>
+                    {onSendToCorrespondence && (
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => handleGenerateSingle('send')}
+                        className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-bold text-white shadow-sm hover:bg-indigo-700 disabled:opacity-50 cursor-pointer"
+                      >
+                        <Send className="h-4 w-4" />
+                        {ls.generateAndSend}
+                      </button>
+                    )}
                     <button
                       type="button"
                       disabled={busy}
-                      onClick={() => handleGenerateSingle(true)}
+                      onClick={() => handleGenerateSingle('print')}
                       className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-bold text-white shadow-sm hover:bg-emerald-700 disabled:opacity-50 cursor-pointer"
                     >
                       <Printer className="h-4 w-4" />

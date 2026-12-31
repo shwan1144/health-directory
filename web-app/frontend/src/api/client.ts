@@ -5,7 +5,13 @@ import type {
   DepartmentDto,
   EmployeeDto,
   LabRenewalDto,
+  LetterAction,
+  LetterBox,
+  LetterCounts,
+  LetterDetailDto,
+  LetterSummaryDto,
   MigrationSummary,
+  RoutableDepartmentDto,
   ModuleEntityDto,
   ModuleRenewalDto,
   ModuleTargetType,
@@ -596,4 +602,69 @@ export const api = {
 
   deleteUser: (id: number) =>
     request<{ users: UserDto[] }>(`/api/users/${id}`, { method: 'DELETE' }),
+
+  // Electronic Correspondence (هاتوچۆی نووسراو)
+  getLetterDepartments: () =>
+    request<{ departments: RoutableDepartmentDto[] }>('/api/correspondence/departments'),
+
+  getLetterCounts: () => request<LetterCounts>('/api/correspondence/counts'),
+
+  getLetters: (box: LetterBox) =>
+    request<{ letters: LetterSummaryDto[] }>(`/api/correspondence?box=${box}`),
+
+  getLetter: (id: number) =>
+    request<{ letter: LetterDetailDto }>(`/api/correspondence/${id}`),
+
+  createLetter: (form: FormData) =>
+    request<{ id: number; letter: LetterDetailDto }>('/api/correspondence', {
+      method: 'POST',
+      body: form,
+    }),
+
+  updateLetterDraft: (
+    id: number,
+    body: { subject: string; body: string; priority: 'normal' | 'urgent' }
+  ) =>
+    request<{ letter: LetterDetailDto }>(`/api/correspondence/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(body),
+    }),
+
+  deleteLetterDraft: (id: number) =>
+    request<{ ok: boolean }>(`/api/correspondence/${id}`, { method: 'DELETE' }),
+
+  uploadLetterAttachments: (id: number, form: FormData) =>
+    request<{ letter: LetterDetailDto }>(`/api/correspondence/${id}/attachments`, {
+      method: 'POST',
+      body: form,
+    }),
+
+  deleteLetterAttachment: (attId: number) =>
+    request<{ ok: boolean }>(`/api/correspondence/attachments/${attId}`, { method: 'DELETE' }),
+
+  letterAction: (
+    id: number,
+    body: {
+      action: LetterAction;
+      note?: string;
+      targetDepartmentIds?: number[];
+      sign?: boolean;
+    }
+  ) =>
+    request<{ delivered: number[]; letter: LetterDetailDto }>(
+      `/api/correspondence/${id}/actions`,
+      { method: 'POST', body: JSON.stringify(body) }
+    ),
+
+  getMySignature: () =>
+    request<{ signatureData: string }>('/api/correspondence/signature/me'),
+
+  saveMySignature: (signatureData: string) =>
+    request<{ ok: boolean; signatureData: string }>('/api/correspondence/signature/me', {
+      method: 'PUT',
+      body: JSON.stringify({ signatureData }),
+    }),
+
+  deleteMySignature: () =>
+    request<{ ok: boolean }>('/api/correspondence/signature/me', { method: 'DELETE' }),
 };

@@ -95,11 +95,28 @@ export function renderHtmlTemplate(options) {
             const idx = placeholders.push(val) - 1;
             return `\uE000${idx}\uE001`;
         };
+        const sigSlot = (key) => {
+            if (key === 'واژۆ' || key.toLowerCase() === 'signature') {
+                return '<span class="sig-slot" data-sig="all"></span>';
+            }
+            if (key === 'واژۆی_نێرەر' || key.toLowerCase() === 'sender_signature') {
+                return '<span class="sig-slot" data-sig="send"></span>';
+            }
+            if (key === 'واژۆی_بەڕێوەبەر' ||
+                key === 'واژۆی_پەسەند' ||
+                key.toLowerCase() === 'director_signature') {
+                return '<span class="sig-slot" data-sig="approve"></span>';
+            }
+            return null;
+        };
         let txt = part.replace(GUILLEMET_RE, (full, rawKey) => {
             const key = rawKey.trim();
             if (Object.prototype.hasOwnProperty.call(normalized, key)) {
                 return stash(escapeHtml(normalized[key]));
             }
+            const slot = sigSlot(key);
+            if (slot)
+                return stash(slot);
             return blankUnmatchedTags ? '' : full;
         });
         txt = txt.replace(BRACE_RE, (full, rawKey) => {
@@ -107,6 +124,9 @@ export function renderHtmlTemplate(options) {
             if (Object.prototype.hasOwnProperty.call(normalized, key)) {
                 return stash(escapeHtml(normalized[key]));
             }
+            const slot = sigSlot(key);
+            if (slot)
+                return stash(slot);
             return blankUnmatchedTags ? '' : full;
         });
         for (const key of sortedBareKeys) {

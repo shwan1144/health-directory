@@ -240,6 +240,105 @@ export interface CustomFontDto {
   createdAt: string;
 }
 
+// ---------------- Electronic Correspondence ----------------
+export type LetterStatus = 'draft' | 'open' | 'completed' | 'rejected';
+export type LetterRouteStatus =
+  | 'pending'
+  | 'forwarded'
+  | 'completed'
+  | 'returned'
+  | 'rejected'
+  | 'closed';
+export type LetterAction =
+  | 'create'
+  | 'send'
+  | 'forward'
+  | 'approve'
+  | 'return'
+  | 'complete'
+  | 'reject'
+  | 'comment';
+export type LetterBox = 'inbox' | 'sent' | 'closed' | 'drafts' | 'all';
+
+export interface LetterSummaryDto {
+  id: number;
+  refNo: string;
+  subject: string;
+  priority: 'normal' | 'urgent';
+  status: LetterStatus;
+  fromDepartmentId: number | null;
+  fromDepartmentName: string;
+  createdByName: string;
+  sentAt: string;
+  closedAt: string;
+  createdAt: string;
+  updatedAt: string;
+  attachmentCount: number;
+  currentLocations: Array<{ departmentId: number; departmentName: string; since: string }>;
+  myRoute: {
+    id: number;
+    status: LetterRouteStatus;
+    kind: string;
+    isRead: boolean;
+    receivedAt: string;
+    fromDepartmentName: string;
+  } | null;
+}
+
+export interface LetterDetailDto extends LetterSummaryDto {
+  body: string;
+  contractId: number | null;
+  renderedHtml: string;
+  routes: Array<{
+    id: number;
+    departmentId: number;
+    departmentName: string;
+    fromDepartmentId: number | null;
+    fromDepartmentName: string;
+    kind: string;
+    status: LetterRouteStatus;
+    isRead: boolean;
+    receivedAt: string;
+    actedAt: string;
+  }>;
+  actions: Array<{
+    id: number;
+    action: LetterAction;
+    departmentId: number | null;
+    departmentName: string;
+    userId: number | null;
+    userName: string;
+    targetDepartmentIds: number[];
+    targetDepartmentNames: string;
+    note: string;
+    signatureData: string;
+    createdAt: string;
+  }>;
+  attachments: Array<{
+    id: number;
+    departmentId: number | null;
+    fileName: string;
+    mimeType: string;
+    sizeBytes: number;
+    uploadedByName: string;
+    createdAt: string;
+  }>;
+}
+
+export interface RoutableDepartmentDto {
+  id: number;
+  code: string;
+  nameCkb: string;
+  nameEn: string;
+}
+
+export interface LetterCounts {
+  inbox: number;
+  unread: number;
+  sent: number;
+  drafts: number;
+}
+
 export interface MigrationSummary {
   variablesImported: number;
   employeesImported: number;

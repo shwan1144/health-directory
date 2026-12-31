@@ -4,22 +4,34 @@ import {
   Download,
   Printer,
   Search,
+  Send,
   Square,
   Trash2,
 } from 'lucide-react';
 import { api, getApiDepartmentId } from '../api/client';
 import type { PrintableItem } from '../components/BatchPrintModal';
+import { getLetterStrings } from '../i18n/letterStrings';
 import type { AppStrings } from '../i18n/strings';
 import type { ContractDto } from '../types';
 
 interface Props {
   contracts: ContractDto[];
+  lang?: 'ckb' | 'en';
   s: AppStrings;
   onRefresh: () => Promise<void>;
   onOpenPrintModal: (title: string, items: PrintableItem[], batchId?: string) => void;
+  onSendToCorrespondence?: (contract: ContractDto) => void;
 }
 
-export function HistoryPage({ contracts, s, onRefresh, onOpenPrintModal }: Props) {
+export function HistoryPage({
+  contracts,
+  lang = 'ckb',
+  s,
+  onRefresh,
+  onOpenPrintModal,
+  onSendToCorrespondence,
+}: Props) {
+  const ls = getLetterStrings(lang);
   const [search, setSearch] = useState('');
   const [yearFilter, setYearFilter] = useState<string>('all');
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
@@ -195,6 +207,16 @@ export function HistoryPage({ contracts, s, onRefresh, onOpenPrintModal }: Props
                     </td>
                     <td className="px-4 py-3 text-end">
                       <div className="inline-flex items-center gap-1.5">
+                        {onSendToCorrespondence && c.renderedHtmlSnapshot && (
+                          <button
+                            type="button"
+                            onClick={() => onSendToCorrespondence(c)}
+                            className="inline-flex items-center gap-1 rounded-lg bg-indigo-50 px-2.5 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 dark:bg-indigo-950/60 dark:text-indigo-300 dark:hover:bg-indigo-900/60 cursor-pointer"
+                          >
+                            <Send className="h-3.5 w-3.5" />
+                            {ls.sendToDepartment}
+                          </button>
+                        )}
                         {c.renderedHtmlSnapshot && (
                           <button
                             type="button"

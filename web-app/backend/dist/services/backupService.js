@@ -32,6 +32,11 @@ export async function createWebBackupZip(db, includeArchive = false) {
         'private_labs',
         'lab_license_renewals',
         'audit_logs',
+        'correspondences',
+        'correspondence_routes',
+        'correspondence_actions',
+        'correspondence_attachments',
+        'user_signatures',
     ];
     const dump = {};
     for (const table of tables) {
@@ -62,6 +67,7 @@ export async function createWebBackupZip(db, includeArchive = false) {
     addDir(config.templatesDir, 'templates');
     addDir(config.assetsDir, 'assets');
     addDir(config.fontsDir, 'fonts');
+    addDir(config.correspondenceDir, 'correspondence');
     if (includeArchive) {
         addDir(config.archiveDir, 'archive');
     }

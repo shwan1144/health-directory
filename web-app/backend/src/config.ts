@@ -47,6 +47,7 @@ export interface AppConfig {
   assetsDir: string;
   archiveDir: string;
   fontsDir: string;
+  correspondenceDir: string;
   sqlitePath: string;
   databaseUrl: string;
   jwtSecret: string;
@@ -71,6 +72,7 @@ export const config: AppConfig = {
   assetsDir: path.join(dataDir, 'assets'),
   archiveDir: path.join(dataDir, 'archive'),
   fontsDir: path.join(dataDir, 'fonts'),
+  correspondenceDir: path.join(dataDir, 'correspondence'),
   sqlitePath: path.join(dataDir, 'contracts_web.db'),
   databaseUrl: (process.env.DATABASE_URL || '').trim(),
   jwtSecret:
@@ -87,6 +89,7 @@ export function ensureDataDirs(): void {
     config.assetsDir,
     config.archiveDir,
     config.fontsDir,
+    config.correspondenceDir,
   ]) {
     if (!fs.existsSync(dir)) {
       fs.mkdirSync(dir, { recursive: true });
